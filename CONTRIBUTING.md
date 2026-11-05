@@ -55,6 +55,22 @@ export VCPKG_ROOT=/path/to/vcpkg
 cd build && ctest --output-on-failure
 ```
 
+`BUILD_TESTING=ON` (the default) makes the suite mandatory: configure fails if
+Google Test is missing or if no test case is registered, so a build that quietly
+ran zero tests can no longer look like a pass. Use `-DBUILD_TESTING=OFF` when you
+intentionally want build-only/packaging output; the configure log then states that
+no tests were built or run.
+
+```bash
+cmake -P scripts/check_test_gate.cmake                        # the gate must fail closed
+cmake -DBUILD_DIR=build -P scripts/run_unit_tests.cmake        # same step CI runs
+```
+
+If you add or remove a test suite, update `MCO_EXPECTED_UNIT_TESTS` in
+`test/CMakeLists.txt` -- the CI and release steps read that list instead of carrying
+their own number, so a suite going missing (or being replaced by an unrelated case with
+the same count) fails on names, not just on arithmetic.
+
 ## Coding Standards
 
 ### Style
