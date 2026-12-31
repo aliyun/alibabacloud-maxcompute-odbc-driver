@@ -104,9 +104,13 @@ sudo make install
 
 1. **安装前置依赖**：如果系统未安装 Visual C++ Redistributable，请先从 [Microsoft 官方页面](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) 下载安装。
 
-2. **下载安装包**：[MaxCompute_ODBC_Driver.msi](https://maxcompute-repo.oss-cn-hangzhou.aliyuncs.com/odbc/MaxCompute_ODBC_Driver.msi)
+2. **下载安装包（Windows x64）**：
+   - 最新版（随 Release 更新，含 SHA-256）：[Releases 页面](https://github.com/aliyun/alibabacloud-maxcompute-odbc-driver/releases)
+   - 1.0.2 固定版本：[MaxCompute_ODBC_Driver_1.0.2.msi](https://maxcompute-repo.oss-cn-hangzhou.aliyuncs.com/odbc/MaxCompute_ODBC_Driver_1.0.2.msi)，SHA-256 `FA956D32D268EF3D2BB23C876141D2E8517FA66568AA9E682D880DBD12077C90`
 
-3. **安装**：双击下载的 MSI 文件，按向导完成安装。
+3. **安装**：双击下载的 MSI 文件，按向导完成安装。安装包会把驱动及依赖 DLL 放到 `C:\Windows\System32` 并写入 ODBC 注册表，无需再手动拷贝 DLL 或执行 `regsvr32`。
+
+4. **确认安装**：打开「ODBC 数据源(64 位)」，在「驱动程序」页应能看到 `MaxCompute ODBC Driver`；安装包还会创建示例 DSN `MaxComputeTestDSN`。本驱动不是 COM 组件，不导出 `DllRegisterServer`，运行 `regsvr32 maxcompute_odbc.dll` 只会报"找不到入口点 DLLRegisterServer"，不能用来注册驱动。
 
 #### 从源码编译（可选）
 
@@ -145,16 +149,19 @@ After a successful build the following files are produced:
 
 ## Installation (Windows)
 
-### Automatic Installation (Recommended)
+There are two supported paths. Do **not** run `regsvr32` on `maxcompute_odbc.dll`: this driver is a plain ODBC driver, not a COM server, and does not export `DllRegisterServer`.
 
-1. **Copy driver files** -- Copy `maxcompute_odbc.dll` and all dependent DLLs (e.g., `libcrypto-3-x64.dll`, `libssl-3-x64.dll`, `libprotobuf.dll`, `pugixml.dll`) to a directory such as `C:\Windows\System32`.
-2. **Register via ODBC Data Source Administrator** -- Open "ODBC Data Sources (64-bit)", go to the "Drivers" tab, click "Add", select `maxcompute_odbc.dll`, set the driver name to "MaxCompute ODBC Driver", and confirm.
+### Option 1: MSI Installer (Recommended)
 
-### Manual Registration
+1. Download the x64 MSI from the [Releases page](https://github.com/aliyun/alibabacloud-maxcompute-odbc-driver/releases) (or the pinned [1.0.2 MSI](https://maxcompute-repo.oss-cn-hangzhou.aliyuncs.com/odbc/MaxCompute_ODBC_Driver_1.0.2.msi)).
+2. Run the installer. It copies the driver and its dependency DLLs to `C:\Windows\System32`, registers **MaxCompute ODBC Driver** under `HKLM\SOFTWARE\ODBC\ODBCINST.INI`, and creates the sample DSN `MaxComputeTestDSN`.
+3. Open **ODBC Data Sources (64-bit)** and confirm the driver is listed on the **Drivers** tab.
 
-```cmd
-regsvr32 "C:\path\to\maxcompute_odbc.dll"
-```
+### Option 2: Developer Build (from source)
+
+After building with `scripts\build.bat`, run [scripts/install_dev_driver.bat](scripts/install_dev_driver.bat) from an elevated Command Prompt. The script expects the DLL at `build_win64\bin\maxcompute_odbc.dll`, copies the vcpkg dependency DLLs next to it, and writes the same ODBC registry entries the MSI uses.
+
+To remove it, run the MSI uninstall or delete the registry entries listed in [MANUAL_INSTALL.md](MANUAL_INSTALL.md) and the DLLs you copied.
 
 ## Usage
 

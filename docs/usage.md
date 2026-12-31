@@ -12,12 +12,11 @@
 
 ### Windows
 
-1. Copy `maxcompute_odbc.dll` and all dependent DLLs to a directory (e.g., `C:\MaxComputeODBC\`).
-2. Register the driver via the ODBC Data Source Administrator or by running:
-   ```cmd
-   regsvr32 "C:\MaxComputeODBC\maxcompute_odbc.dll"
-   ```
-3. Optionally create a System DSN or User DSN through the ODBC Data Source Administrator.
+1. Install the x64 MSI from the [Releases page](https://github.com/aliyun/alibabacloud-maxcompute-odbc-driver/releases). It copies the driver and dependency DLLs to `C:\Windows\System32` and registers **MaxCompute ODBC Driver** with Windows.
+2. Open **ODBC Data Sources (64-bit)** and confirm **MaxCompute ODBC Driver** appears on the **Drivers** tab.
+3. To connect, use a connection string (the driver has no DSN configuration dialog) or the sample DSN `MaxComputeTestDSN` created by the installer.
+
+For a locally built DLL, run [scripts/install_dev_driver.bat](../scripts/install_dev_driver.bat) from an elevated prompt instead. Do not use `regsvr32`: this driver is not a COM server and does not export `DllRegisterServer`.
 
 ### Linux
 

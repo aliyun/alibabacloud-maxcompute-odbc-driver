@@ -2,11 +2,13 @@
 
 ## Manual Installation Instructions
 
-If you don't have WiX Toolset installed, you can manually install the MaxCompute ODBC driver:
+Use this guide when you already have the built driver DLLs (a source build or an unzipped [Release](https://github.com/aliyun/alibabacloud-maxcompute-odbc-driver/releases) package) and do not want to run the MSI. If you can use the MSI, prefer it: see [README.md](README.md#installation-windows).
 
-### Step 1: Copy Required Files
+> **Do not run `regsvr32`.** This driver is a plain ODBC driver, not a COM server, and does not export `DllRegisterServer`. `regsvr32 maxcompute_odbc.dll` fails with "找不到入口点 DLLRegisterServer".
 
-1. Copy the following files from `out\build\x64-Release\bin\Release\` directory:
+### Step 1: Copy Required Files (x64)
+
+1. Copy the following files from `out\build\x64-Release\bin\Release\` (or from the Release package) to `C:\Windows\System32\`:
    - `maxcompute_odbc.dll`
    - `libcrypto-3-x64.dll`
    - `libssl-3-x64.dll`
@@ -14,62 +16,41 @@ If you don't have WiX Toolset installed, you can manually install the MaxCompute
    - `pugixml.dll`
    - `zlib1.dll`
 
-2. Copy these files to the Windows System32 directory:
-   - `C:\Windows\System32\` (for 64-bit applications)
-   - OR `C:\Windows\SysWOW64\` (for 32-bit applications)
+   The MSI and `scripts\install_dev_driver.bat` install to the same directory and copy the same set of files.
 
-### Step 2: Register the Driver
+### Step 2: Add Registry Entries
 
-1. Open Command Prompt as Administrator
-2. Navigate to the appropriate system directory:
-   ```
-   cd C:\Windows\System32
-   ```
-3. Register the driver:
-   ```
-   regsvr32 maxcompute_odbc.dll
-   ```
+Registering an ODBC driver is registry-only. Open Windows Registry Editor (`regedit`, as Administrator) and add:
 
-### Step 3: Add Registry Entries
+`HKLM\SOFTWARE\ODBC\ODBCINST.INI\MaxCompute ODBC Driver`
+- `Driver` = `C:\Windows\System32\maxcompute_odbc.dll`
+- `DriverODBCVer` = `03.80`
 
-The driver needs appropriate registry entries to appear in ODBC Data Source Administrator.
+`HKLM\SOFTWARE\ODBC\ODBCINST.INI\ODBC Drivers`
+- `MaxCompute ODBC Driver` = `Installed`
 
-Use Windows Registry Editor (regedit - run as Administrator) to add the following:
+(Optional) The same fields the older manual guide listed are accepted too: `Setup`, `APILevel=2`, `ConnectFunctions=YYN`, `FileUsage=0`, `SQLLevel=1`.
 
-HKLM\SOFTWARE\ODBC\ODBCINST.INI\MaxCompute ODBC Driver
-- Driver = C:\Windows\System32\maxcompute_odbc.dll
-- Setup = C:\Windows\System32\maxcompute_odbc.dll
-- APILevel = 2
-- ConnectFunctions = YYN
-- DriverODBCVer = 03.80
-- FileUsage = 0
-- SQLLevel = 1
+From an elevated Command Prompt the same thing is:
 
-### Step 4: Configure Data Source
+```cmd
+reg add "HKLM\SOFTWARE\ODBC\ODBCINST.INI\MaxCompute ODBC Driver" /v Driver /t REG_SZ /d "C:\Windows\System32\maxcompute_odbc.dll" /f
+reg add "HKLM\SOFTWARE\ODBC\ODBCINST.INI\MaxCompute ODBC Driver" /v DriverODBCVer /t REG_SZ /d "03.80" /f
+reg add "HKLM\SOFTWARE\ODBC\ODBCINST.INI\ODBC Drivers" /v "MaxCompute ODBC Driver" /t REG_SZ /d "Installed" /f
+```
 
-1. Open ODBC Data Source Administrator (64-bit):
-   - Search for "ODBC Data Sources (64-bit)" in Start Menu
-   - OR run `odbcad32.exe` (on 64-bit Windows, this opens the 64-bit version)
+### Step 3: Verify
 
-2. Go to System DSN or User DSN tab
-3. Click "Add" and select "MaxCompute ODBC Driver"
-4. Configure your connection parameters:
-   - Endpoint: MaxCompute service URL
-   - Project: Your MaxCompute project name
-   - AccessKey ID and Secret: Your Alibaba Cloud credentials
-
-## Testing the Installation
-
-You can test the installation by:
-1. Using the "Test" button in the ODBC configuration dialog
-2. Creating a simple connection from Excel, Power BI, or other applications
-3. Using the connection string in an application
+1. Open **ODBC Data Sources (64-bit)** and confirm **MaxCompute ODBC Driver** is on the **Drivers** tab.
+2. The driver has no DSN configuration dialog. Connect with a connection string, or (if you created one) the sample DSN `MaxComputeTestDSN`. See [README.md](README.md#connection-parameters) for the parameters.
 
 ## Manual Uninstallation
 
-1. Remove registry entries using regedit
-2. Delete the DLL files from the system directory
-3. Unregister the driver: `regsvr32 /u maxcompute_odbc.dll`
+1. Remove the registry keys `HKLM\SOFTWARE\ODBC\ODBCINST.INI\MaxCompute ODBC Driver` and the `MaxCompute ODBC Driver` value under `HKLM\SOFTWARE\ODBC\ODBCINST.INI\ODBC Drivers`.
+2. Delete the DLL files listed in Step 1 from `C:\Windows\System32\`.
+3. Remove any DSN you created.
+
+No `regsvr32 /u` step is needed.
 
 ## Installing WiX Toolset for MSI Creation
 
@@ -87,4 +68,4 @@ To generate the MSI installer, install WiX Toolset:
    scripts\build_installer.bat
    ```
 
-This will create MaxCompute_ODBC_Driver.msi that can be distributed and installed on other systems.
+This will create `MaxCompute_ODBC_Driver.msi` that can be distributed and installed on other systems.
